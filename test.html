@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>100m Distance Check</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 480px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    button {
+      padding: 0.75rem 1.25rem;
+      font-size: 1rem;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid #333;
+      background: #111;
+      color: #fff;
+    }
+    .card {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .pass { color: #0a7b34; font-weight: 700; }
+    .fail { color: #b42318; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h2>100m Distance Check</h2>
+  <p><strong>Center (X, Y):</strong> 11.14381569, 78.61109487</p>
+  <button id="checkBtn">Check Distance</button>
+
+  <div class="card" id="output">Tap the button to check distance from center.</div>
+
+  <script>
+    const CENTER_LAT = 11.143815688669173;
+    const CENTER_LON = 78.61109486660993;
+    const MAX_RADIUS_METERS = 100;
+
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) *
+          Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      const output = document.getElementById("output");
+
+      if (!navigator.geolocation) {
+        output.innerHTML = `<span class="fail">Geolocation is not supported by this browser.</span>`;
+        return;
+      }
+
+      output.textContent = "Getting current position...";
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const userLat = position.coords.latitude;
+          const userLon = position.coords.longitude;
+          const distance = getDistanceMeters(
+            CENTER_LAT,
+            CENTER_LON,
+            userLat,
+            userLon
+          );
+
+          const isInside = distance <= MAX_RADIUS_METERS;
+
+          output.innerHTML = `
+            <div>${
+              isInside
+                ? `<span class="pass">INSIDE: Within ${MAX_RADIUS_METERS}m of center.</span>`
+                : `<span class="fail">OUTSIDE: More than ${MAX_RADIUS_METERS}m from center.</span>`
+            }</div>
+            <hr />
+            <div><strong>Your Position (a, b):</strong> ${userLat.toFixed(8)}, ${userLon.toFixed(8)}</div>
+            <div><strong>Distance from Center:</strong> ${distance.toFixed(2)} meters</div>
+          `;
+        },
+        (error) => {
+          output.innerHTML = `<span class="fail">Location Error (${error.code}): ${error.message}</span>`;
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+    });
+  </script>
+</body>
+</html>
